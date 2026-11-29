@@ -17,6 +17,8 @@
 - 页面内容底部预留 `96dp`（栏高 + 20dp 悬浮间隙 + 手势条）；
 - `GlassStyle.Dark` 配方适配深色界面；防烧屏默认开启（每 45 秒上下微移 1dp）；
 - 渲染失败时先铺 `tint` 实底，AGSL 不可用也能看清图标；
+- 已同步库的 1.1.1：指示器移动带液态形变（剩余距离 + 瞬时速度双驱动拉伸，落位回弹收拢），形变全在 `graphicsLayer` 内完成，不触发测量与重排；首帧直接落位，进页面不再倒放入场动画；
+- 形变幅度、阻尼、开关都在 `GlassStyle` 上（`liquidMotion` / `liquidStretch` / `indicatorDamping`），想退回纯位移胶囊用 `GlassStyle.Still`；
 - **因此 minSdk 提升到 33**（Android 13），Android 12 及以下不再安装。
 
 ## 公益板块：宝贝回家
