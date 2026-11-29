@@ -21,12 +21,14 @@
 
 ## 公益板块：宝贝回家
 
-首页内置「宝贝回家 · 公益寻人」卡片，直接读取 [wumisc/antiburn-missing-kids](https://github.com/wumisc/antiburn-missing-kids) 的 `kids.json`：
+首页内置「宝贝回家 · 公益寻人」，四卡位布局，按 [wumisc/missing-kids-card](https://github.com/wumisc/missing-kids-card) 的规范整改，数据取自 [wumisc/antiburn-missing-kids](https://github.com/wumisc/antiburn-missing-kids) 的 `kids.json`：
 
-- 接口标识 `antiburn-kids/v1`，家寻宝贝与宝贝寻家分开渲染；
-- 「缺字段即跳过」，多出字段不报错；合格条目为空时保留上次结果，不覆盖；
-- 每条点击直达宝贝回家启事原文，线索指引原样展示（发现线索请拨 110），官方电话可点击拨号；
-- 数据本地缓存 6 小时，避免频繁请求。
+- 上两格「家寻宝贝」（家长找孩子），下两格「宝贝寻家」（孩子找家），标题与分组顺序由库固定，不自造布局；
+- 每 2 天整体轮换 2 位，避免长期只见到同一批孩子；游标（位置 + 轮换日）本地持久化，重启不跳乱；
+- 卡片信息：类别、姓名 · 性别 · 事由、走失/失散时间与地点，72dp 头像；照片加载失败回落「寻」字占位；
+- 点击任一卡片直达宝贝回家启事原文；底部「传播声明」原样展示数据源的 notice，不改写、不缩写；
+- 「发现线索请拨 110」常驻，同时提供官方电话一键拨号；
+- 只做公益传播：不排序、不筛选、不加工文案，寻家无数据时整块跳过而不是留空壳。
 
 ## 软件标准
 
@@ -101,11 +103,32 @@ Hook 侧规则读取顺序：远程偏好 → KSU 公共规则文件 → 模块 
 
 > 作用域提示：`arrays.xml` 里列了 300 个包名，但 LSPosed 需要你手动勾选。**建议只勾选日常在用的应用**——全部勾选意味着 300 个进程都被注入，会增加内存占用与风险，不会带来额外收益。
 
+## 构建环境
+
+| 项 | 版本 |
+| --- | --- |
+| JDK | 21 |
+| AGP | 9.1.1 |
+| Gradle | 9.9.3（wrapper 已内置） |
+| Kotlin | 2.4.21 |
+| compileSdk / targetSdk | 37 |
+| minSdk | 33（液态玻璃导航栏要求） |
+| Compose BOM | 2025.12.01 |
+| Miuix | 0.9.4（`top.yukonga.miuix.kmp:miuix-ui` + `miuix-blur`） |
+| 导航栏 | [wumisc/liquid-glass-navbar](https://github.com/wumisc/liquid-glass-navbar)（源码内嵌，7 个文件） |
+| libxposed API | 102.0.0（compileOnly） |
+| Xposed 旧版 API | 82（compileOnly，仓库 `https://api.xposed.info/`） |
+| KernelSU | 4.2.0+（ksud） |
+
+```bash
+./gradlew :app:assembleRelease
+```
+
 ## 使用步骤
 
 1. 安装 APK，在 LSPosed 中启用「标准化软件边界」模块，作用域勾选目标应用（默认作用域已内置）；
 2. （可选，推荐）管理器「设置」页授权 root 后点击「安装 KSU 守护组件」，重启后规则开机自动同步；
-3. 「首页」显示引擎状态与「宝贝回家 · 公益寻人」卡片（数据来自 [antiburn-missing-kids](https://github.com/wumisc/antiburn-missing-kids)，`antiburn-kids/v1`，隔天更新）；
+3. 「首页」显示引擎状态与「宝贝回家 · 公益寻人」四卡位（数据来自 [antiburn-missing-kids](https://github.com/wumisc/antiburn-missing-kids)，版式来自 [missing-kids-card](https://github.com/wumisc/missing-kids-card)，每 2 天轮换 2 位）；
 4. 「功能」页承载标准化应用列表（默认只显示 3 个，点「展开全部 300 个」查看其余），开关目标应用的标准化，点击卡片进入详情配置隐藏关键词 / 资源 id；
 5. 保存即生效：root 环境自动部署规则；目标应用下次进入页面时应用新规则（无需重启目标应用）；
 6. 进入「功能」页自动读取 Hook 侧实际隐藏记录（tag：`StdHook`），顶部一行显示最近一条，可分享 / 复制。
@@ -115,3 +138,21 @@ Hook 侧规则读取顺序：远程偏好 → KSU 公共规则文件 → 模块 
 - 纯 Compose 渲染的页面没有 TextView / 资源 id，视图遍历方案无法命中，需目标页面为传统 View 体系（当前内置目标的主页底部 Tab 均为 View 体系）；
 - 隐藏入口不阻止深链 / 推送直接拉起越界页面（这是「隐藏入口」强度的既定边界，如需拦截跳转可升级为「入口+跳转双拦截」）；
 - 目标应用大版本更新可能改动 Tab 文案，关键词可在管理器中自行增删。
+
+## 工程结构
+
+```
+app/src/main/java/io/github/wumisc/standardizer/
+ ├─ rule/Models.kt          规则模型 + JSON 编解码（App/Hook 共用）
+ ├─ hook/
+ │   ├─ ModernEntry.kt      libxposed API 102 入口（含热重载）
+ │   ├─ LegacyEntry.kt      Xposed API 82 兼容入口
+ │   ├─ HookCore.kt         标准化核心（标签区匹配 + 容器收敛 + 节流重扫）
+ │   └─ RuleLoader.kt       三通道规则加载
+ └─ app/
+     ├─ data/               规则仓库 / KSU 特权引擎 / 激活探针
+     └─ ui/                 Miuix 管理器界面（应用/日志/设置 + 规则详情）
+app/src/main/assets/
+ ├─ default_rules.json      内置默认规则
+ └─ ksu/                    KSU 守护模块（module.prop / service.sh / customize.sh）
+```
