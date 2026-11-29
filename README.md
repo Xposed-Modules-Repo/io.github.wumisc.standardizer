@@ -9,16 +9,24 @@
 
 基于 **LSPosed + KernelSU 双引擎** 的高权限应用功能边界约束工具。选择目标应用进行「标准化构造 Hook」，隐藏其越界功能入口（短视频流、直播 Tab、种草信息流等），保留核心功能不受影响。
 
+## 应用图标
+
+自适应图标按「主体 + 渐变底」拆开，不把整图直接塞进 `foreground`：
+
+- `background` 是暖橙线性渐变（`#FFD1A3 → #F6BA7C`），任意遮罩比例下都不会露白边；
+- `foreground` 是抠净背景的兔子吉祥物（绿军帽、红领巾、木尺、橙勾），占画布 60%，落在 66dp 安全区内，圆形 / squircle / 方形遮罩都不裁到主体；
+- `monochrome` 用同一份 alpha 填充纯白，供 Android 13 主题图标取色；
+- 另附传统 `ic_launcher.png` / `ic_launcher_round.png`（含阴影与圆角），给商店缩略图与旧路径兜底。
+
 ## 导航栏：液态玻璃
 
-底部导航换成 [liquid-glass-navbar](https://github.com/wumisc/liquid-glass-navbar)，按「只拷源码」方式内嵌在 `io.github.wumisc.liquidglass` 包下，唯一硬依赖 `top.yukonga.miuix.kmp:miuix-blur:0.9.4`：
+底部导航换成 [liquid-glass-navbar](https://github.com/wumisc/liquid-glass-navbar)，按「只拷源码」方式内嵌在 `io.github.wumisc.liquidglass` 包下（当前 1.1.3，8 个文件），唯一硬依赖 `top.yukonga.miuix.kmp:miuix-blur:0.9.4`：
 
-- 浮在内容之上，背后内容被实时模糊、折射，选中项是滑动的半透明胶囊；
-- 页面内容底部预留 `96dp`（栏高 + 20dp 悬浮间隙 + 手势条）；
+- 三个页面放进 `HorizontalPager`，导航栏通过 `scrollProgress` 接收「当前页 + 偏移」，拖页时胶囊 1:1 贴手，点 tab 时页面滚过去；
+- 跨页途中按行程给最多 60% 拉伸，落页收回标准宽度；`GlassStyle` 的 `liquidMotion` / `liquidStretch` / `indicatorDamping` 可调，`Still` 预设关掉形变；
+- 页面底部自动留出「栏高 + 悬浮间隙」，滚到底最后一行不会被胶囊压住；
 - `GlassStyle.Dark` 配方适配深色界面；防烧屏默认开启（每 45 秒上下微移 1dp）；
 - 渲染失败时先铺 `tint` 实底，AGSL 不可用也能看清图标；
-- 已同步库的 1.1.1：指示器移动带液态形变（剩余距离 + 瞬时速度双驱动拉伸，落位回弹收拢），形变全在 `graphicsLayer` 内完成，不触发测量与重排；首帧直接落位，进页面不再倒放入场动画；
-- 形变幅度、阻尼、开关都在 `GlassStyle` 上（`liquidMotion` / `liquidStretch` / `indicatorDamping`），想退回纯位移胶囊用 `GlassStyle.Still`；
 - **因此 minSdk 提升到 33**（Android 13），Android 12 及以下不再安装。
 
 ## 公益板块：宝贝回家
