@@ -9,6 +9,16 @@
 
 基于 **LSPosed + KernelSU 双引擎** 的高权限应用功能边界约束工具。选择目标应用进行「标准化构造 Hook」，隐藏其越界功能入口（短视频流、直播 Tab、种草信息流等），保留核心功能不受影响。
 
+## 导航栏：液态玻璃
+
+底部导航换成 [liquid-glass-navbar](https://github.com/wumisc/liquid-glass-navbar)，按「只拷源码」方式内嵌在 `io.github.wumisc.liquidglass` 包下，唯一硬依赖 `top.yukonga.miuix.kmp:miuix-blur:0.9.4`：
+
+- 浮在内容之上，背后内容被实时模糊、折射，选中项是滑动的半透明胶囊；
+- 页面内容底部预留 `96dp`（栏高 + 20dp 悬浮间隙 + 手势条）；
+- `GlassStyle.Dark` 配方适配深色界面；防烧屏默认开启（每 45 秒上下微移 1dp）；
+- 渲染失败时先铺 `tint` 实底，AGSL 不可用也能看清图标；
+- **因此 minSdk 提升到 33**（Android 13），Android 12 及以下不再安装。
+
 ## 公益板块：宝贝回家
 
 首页内置「宝贝回家 · 公益寻人」卡片，直接读取 [wumisc/antiburn-missing-kids](https://github.com/wumisc/antiburn-missing-kids) 的 `kids.json`：
