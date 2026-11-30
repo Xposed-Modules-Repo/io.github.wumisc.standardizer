@@ -9,6 +9,14 @@
 
 基于 **LSPosed + KernelSU 双引擎** 的高权限应用功能边界约束工具。选择目标应用进行「标准化构造 Hook」，隐藏其越界功能入口（短视频流、直播 Tab、种草信息流等），保留核心功能不受影响。
 
+## 主题：跟随系统
+
+界面用 Miuix 的 `lightColorScheme` / `darkColorScheme`，以 `isSystemInDarkTheme()` 为准，不提供独立开关，避免与系统外观打架。跟随范围不只是底色：
+
+- 导航栏玻璃配方随系统切换：深色用 `GlassStyle.Dark`（烟灰玻璃 + 白图标），浅色用 `GlassStyle.Default`（白玻璃 + 深色图标）；
+- 公益卡片同样切换：`MissingKidCardStyle.Dark` / `.Light` 分别给底色、正文、辅助文字、警示红与描边；
+- 换系统外观后无需重启，Activity 重建即生效。
+
 ## 应用图标
 
 自适应图标按「主体 + 渐变底」拆开，不把整图直接塞进 `foreground`：
