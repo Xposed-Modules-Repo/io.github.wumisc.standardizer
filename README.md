@@ -34,6 +34,8 @@
 - 跨页途中按行程给最多 60% 拉伸，落页收回标准宽度；`GlassStyle` 的 `liquidMotion` / `liquidStretch` / `indicatorDamping` 可调，`Still` 预设关掉形变；
 - 内容层挂 `Modifier.layerBackdrop(backdrop)`、导航栏传同一个 `backdrop`，玻璃才真的能折射背后内容；只给导航栏一个新建的 backdrop 会退化成一块半透明实底；
 - 页面底部自动留出「栏高 + 悬浮间隙」，滚到底最后一行不会被胶囊压住；`Scaffold` 的系统栏内边距显式清零，避免与应用内 padding 叠加把栏顶高；
+- 底部只让出「系统导航栏 inset − 16dp」（下限 10dp），胶囊贴着底部悬浮；把整个 inset 全让出来会显得悬在半空；
+- 滚动进度在**组合阶段**读取一次再交给 `graphicsLayer`；只在绘制 lambda 里读 pager 状态不会触发这一层重组，表现就是胶囊不动、翻页过半才跳一格；高亮同步按「最近的页」取整，拖到一半就换色；
 - `GlassStyle.Dark` 配方适配深色界面；防烧屏默认开启（每 45 秒上下微移 1dp）；
 - 渲染失败时先铺 `tint` 实底，AGSL 不可用也能看清图标；
 - **因此 minSdk 提升到 33**（Android 13），Android 12 及以下不再安装。
