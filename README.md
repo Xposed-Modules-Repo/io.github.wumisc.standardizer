@@ -32,7 +32,8 @@
 
 - 三个页面放进 `HorizontalPager`，导航栏通过 `scrollProgress` 接收「当前页 + 偏移」，拖页时胶囊 1:1 贴手，点 tab 时页面滚过去；
 - 跨页途中按行程给最多 60% 拉伸，落页收回标准宽度；`GlassStyle` 的 `liquidMotion` / `liquidStretch` / `indicatorDamping` 可调，`Still` 预设关掉形变；
-- 页面底部自动留出「栏高 + 悬浮间隙」，滚到底最后一行不会被胶囊压住；
+- 内容层挂 `Modifier.layerBackdrop(backdrop)`、导航栏传同一个 `backdrop`，玻璃才真的能折射背后内容；只给导航栏一个新建的 backdrop 会退化成一块半透明实底；
+- 页面底部自动留出「栏高 + 悬浮间隙」，滚到底最后一行不会被胶囊压住；`Scaffold` 的系统栏内边距显式清零，避免与应用内 padding 叠加把栏顶高；
 - `GlassStyle.Dark` 配方适配深色界面；防烧屏默认开启（每 45 秒上下微移 1dp）；
 - 渲染失败时先铺 `tint` 实底，AGSL 不可用也能看清图标；
 - **因此 minSdk 提升到 33**（Android 13），Android 12 及以下不再安装。
@@ -156,6 +157,10 @@ Hook 侧规则读取顺序：远程偏好 → KSU 公共规则文件 → 模块 
 - 纯 Compose 渲染的页面没有 TextView / 资源 id，视图遍历方案无法命中，需目标页面为传统 View 体系（当前内置目标的主页底部 Tab 均为 View 体系）；
 - 隐藏入口不阻止深链 / 推送直接拉起越界页面（这是「隐藏入口」强度的既定边界，如需拦截跳转可升级为「入口+跳转双拦截」）；
 - 目标应用大版本更新可能改动 Tab 文案，关键词可在管理器中自行增删。
+
+### 规则部署
+
+规则 JSON 有 100KB 量级，直接拼进 `su -c "..."` 会撞上 Linux 单参数上限（`Cannot run program "su": error=7, Argument list too long`）。现在内容走 stdin（读写并行，避免管道写满卡死），命令行只留路径；少数不转发 stdin 的 su 会退回 20KB 分块追加。
 
 ## 工程结构
 
