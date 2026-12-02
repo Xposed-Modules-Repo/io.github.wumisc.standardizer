@@ -26,6 +26,34 @@
 - `monochrome` 用同一份 alpha 填充纯白，供 Android 13 主题图标取色；
 - 另附传统 `ic_launcher.png` / `ic_launcher_round.png`（含阴影与圆角），给商店缩略图与旧路径兜底。
 
+## 作用范围：腾讯系不介入
+
+微信、QQ、企业微信、TIM、QQ 浏览器、应用宝与腾讯系手游（`com.tencent.*`、`com.qq.*`）是**硬白名单**，不是"默认关闭"：
+
+- 入口层（Legacy / Modern）在 `onPackageReady` 最前面就返回，一个 Hook 都不装；
+- 规则层对受保护包恒返回 `null`，手工写进规则库也不会在目标进程生效；
+- 管理器保存规则时同步剔除，UI 里也看不到它们的条目；
+- 日志里会留一条「受保护应用 xxx：腾讯系不介入」，方便确认保护已生效。
+
+理由很直接：这类应用自带完整性校验与账号风控，模块挂上去轻则功能异常、重则闪退或触发风控，收益远小于代价。
+
+## 性能与功耗
+
+Hook 全在宿主主线程上跑，任何一次多余的全树遍历都是掉帧和耗电，所以：
+
+- **规则读取两级节流**：远程偏好走跨进程 IPC、规则文件走 stat，都按调用频率读太贵。远程值 10 秒最多读一次，文件时间戳 5 秒最多 stat 一次；改动的最坏延迟就是 10 秒。节流读取放在锁外，不让 UI 线程排队等 IPC。
+- **扫描间隔指数退避**：布局监听默认 500ms 节流，连续三轮扫不到越界入口就放慢到 1s / 2s / 3s 封顶，列表滚动不再反复全树遍历；一旦扫到东西立刻回到 500ms。
+- **资源 id 名称缓存**：`getResourceEntryName` 每次都要查表分配临时对象，而全树扫描会对每个带 id 的 View 调一次。id → 名称在进程内恒定，缓存一次即可。
+- **规则用索引查**：300 条规则从线性 `firstOrNull` 改为一次性 `associateBy` 建表；`hideTexts` / `hideAnywhereTexts` / `hideIdNames` 在规则对象上懒转 `Set`，判定从线性扫描变成 O(1)。
+- **日志只写 logcat**：去掉进程内那份没人读的环形缓冲（跨进程读不到），也去掉每条日志的 `SimpleDateFormat` 构造。
+
+## 稳定性
+
+- 规则解析失败保留上一份缓存，坏规则不会把整机规则清空；
+- 并发读取用双重检查，只解析一次；
+- 每个 Hook 回调仍全链路 `runCatching`，单点异常不抛回宿主；
+- 视图改动全部 `post` 到下次消息循环，不在 `onResume` 同步阶段改视图树。
+
 ## 导航栏：液态玻璃
 
 底部导航换成 [liquid-glass-navbar](https://github.com/wumisc/liquid-glass-navbar)，按「只拷源码」方式内嵌在 `io.github.wumisc.liquidglass` 包下（当前 1.1.3，8 个文件），唯一硬依赖 `top.yukonga.miuix.kmp:miuix-blur:0.9.4`：
